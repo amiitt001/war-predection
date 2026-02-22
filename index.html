@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WAR INTELLIGENCE DASHBOARD</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060a14;--bg2:#0a1020;--bg3:#0d1628;--border:#162340;
+  --accent:#2563eb;--accent2:#3b82f6;--accent3:#60a5fa;
+  --red:#ef4444;--orange:#f97316;--green:#22c55e;
+  --text:#cbd5e1;--text2:#64748b;--text3:#94a3b8;--glow:rgba(37,99,235,0.25);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Rajdhani',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.025) 2px,rgba(0,0,0,0.025) 4px);pointer-events:none;z-index:9999;}
+#app-header{position:sticky;top:0;z-index:200;background:rgba(6,10,20,0.97);border-bottom:1px solid var(--border);backdrop-filter:blur(12px);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:56px;}
+.header-brand{font-family:'Orbitron',monospace;font-size:15px;font-weight:900;color:#e2e8f0;letter-spacing:3px;display:flex;align-items:center;gap:10px;}
+.header-brand .w{color:var(--accent2);text-shadow:0 0 12px var(--accent);}
+.header-status{display:flex;gap:16px;align-items:center;}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.35}}
+.status-text{font-size:11px;color:var(--text2);letter-spacing:1px;}
+#main-nav{display:flex;gap:0;background:var(--bg2);border-bottom:1px solid var(--border);padding:0 16px;overflow-x:auto;}
+#main-nav::-webkit-scrollbar{height:3px;}
+#main-nav::-webkit-scrollbar-thumb{background:var(--border);}
+.nav-btn{padding:12px 18px;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;background:none;border:none;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;}
+.nav-btn:hover{color:var(--accent3);border-bottom-color:var(--accent);}
+.nav-btn.active{color:var(--accent3);border-bottom-color:var(--accent2);background:rgba(37,99,235,0.07);}
+.page{display:none;padding:20px 24px;animation:fadeIn .25s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.sec-hdr{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:3px;color:var(--accent2);text-transform:uppercase;border-bottom:1px solid var(--border);padding-bottom:7px;margin-bottom:14px;margin-top:22px;}
+.sec-hdr:first-child{margin-top:0;}
+.cards-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;}
+.mcard{flex:1;min-width:130px;background:linear-gradient(135deg,var(--bg3),var(--bg2));border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;transition:border-color .2s,box-shadow .2s;}
+.mcard:hover{border-color:var(--accent);box-shadow:0 0 18px var(--glow);}
+.mcard .lbl{font-size:9px;color:var(--text2);letter-spacing:2px;text-transform:uppercase;}
+.mcard .val{font-family:'Orbitron',monospace;font-size:18px;font-weight:700;color:var(--accent3);margin-top:5px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
+@media(max-width:900px){.grid3,.grid4,.grid6{grid-template-columns:1fr 1fr;}.grid2{grid-template-columns:1fr;}}
+@media(max-width:600px){.grid2,.grid3,.grid4,.grid6{grid-template-columns:1fr;}}
+.chart-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px;position:relative;}
+.chart-box canvas{max-height:270px;}
+select{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:6px;font-family:'Rajdhani',sans-serif;font-size:14px;width:100%;cursor:pointer;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none;}
+select:focus,select:hover{border-color:var(--accent2);}
+.ctrl-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;align-items:flex-end;}
+.ctrl-grp{display:flex;flex-direction:column;gap:5px;flex:1;min-width:150px;}
+.ctrl-grp label{font-size:10px;color:var(--text2);letter-spacing:2px;text-transform:uppercase;}
+.vs-banner{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;align-items:center;justify-content:center;gap:32px;margin-bottom:18px;flex-wrap:wrap;}
+.vs-country{text-align:center;}
+.vs-flag{font-size:40px;line-height:1;}
+.vs-name{font-family:'Orbitron',monospace;font-size:15px;color:var(--accent3);margin-top:5px;}
+.vs-rank{font-size:11px;color:var(--text2);margin-top:3px;}
+.vs-sep{font-family:'Orbitron',monospace;font-size:26px;color:var(--accent);font-weight:900;}
+.gauge-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:24px;text-align:center;margin-bottom:14px;}
+.gauge-pct{font-family:'Orbitron',monospace;font-size:52px;font-weight:900;line-height:1;margin:12px 0 6px;}
+.gauge-lbl{font-size:11px;letter-spacing:3px;color:var(--text2);text-transform:uppercase;}
+.risk-tag{display:inline-block;padding:5px 16px;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:2px;margin-top:10px;}
+.risk-high{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.5);}
+.risk-med{background:rgba(249,115,22,0.15);color:var(--orange);border:1px solid rgba(249,115,22,0.5);}
+.risk-low{background:rgba(34,197,94,0.15);color:var(--green);border:1px solid rgba(34,197,94,0.5);}
+.pb-row{margin-bottom:9px;}
+.pb-meta{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;}
+.pb-meta .va{color:var(--accent3);}
+.pb-meta .vb{color:#f87171;}
+.pb-meta .lbl{color:var(--text2);}
+.pb-track{background:var(--bg3);border:1px solid var(--border);border-radius:4px;height:9px;overflow:hidden;display:flex;}
+.pb-a{background:linear-gradient(90deg,#1d4ed8,#3b82f6);height:100%;}
+.pb-b{background:linear-gradient(90deg,#ef4444,#f87171);height:100%;margin-left:auto;}
+.feat-row{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:var(--bg3);border-left:3px solid var(--border);border-radius:0 5px 5px 0;margin-bottom:5px;}
+.feat-row.warn{border-left-color:var(--orange);}
+.feat-row.ok{border-left-color:var(--green);}
+.feat-row.neu{border-left-color:var(--accent2);}
+.feat-lbl{font-size:12px;color:var(--text3);}
+.feat-val{font-family:'Orbitron',monospace;font-size:11px;font-weight:700;color:var(--accent3);}
+.rcas-card{border-radius:12px;padding:22px;text-align:center;border:2px solid var(--border);transition:all .3s;}
+.rcas-card.winner{border-color:var(--accent2);background:linear-gradient(135deg,rgba(37,99,235,0.12),var(--bg2));}
+.rcas-card.loser{background:var(--bg2);}
+.rcas-pct{font-family:'Orbitron',monospace;font-size:34px;font-weight:900;color:var(--accent2);margin:8px 0 4px;}
+.rcas-pct.dim{color:var(--text2);}
+.crown{font-size:14px;color:#fbbf24;letter-spacing:1px;margin-top:6px;}
+.data-table{width:100%;border-collapse:collapse;font-size:12px;}
+.data-table th{font-family:'Orbitron',monospace;font-size:8px;letter-spacing:2px;color:var(--accent2);text-transform:uppercase;text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);}
+.data-table td{padding:8px 10px;border-bottom:1px solid rgba(22,35,64,0.5);color:var(--text3);}
+.data-table tr:hover td{background:rgba(37,99,235,0.04);color:var(--text);}
+.rank-cell{font-family:'Orbitron',monospace;color:var(--accent2);font-weight:700;}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;}
+.scan-row{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;background:var(--bg3);border-left:4px solid;border-radius:0 5px 5px 0;margin-bottom:5px;}
+.scan-pair{font-size:13px;color:var(--text);}
+.scan-risk{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;}
+.hero{background:linear-gradient(135deg,var(--bg2),var(--bg3));border:1px solid var(--border);border-radius:12px;padding:28px;text-align:center;margin-bottom:20px;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(37,99,235,0.13),transparent 68%);pointer-events:none;}
+.hero h1{font-family:'Orbitron',monospace;font-size:24px;font-weight:900;color:#e2e8f0;letter-spacing:4px;position:relative;}
+.hero p{font-size:12px;color:var(--text2);letter-spacing:2px;margin-top:7px;position:relative;}
+.mod-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;cursor:pointer;transition:all .2s;}
+.mod-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 20px var(--glow);}
+.mod-icon{font-size:24px;margin-bottom:6px;}
+.mod-title{font-family:'Orbitron',monospace;font-size:9px;color:var(--accent3);letter-spacing:2px;}
+.mod-desc{font-size:10px;color:var(--text2);margin-top:4px;line-height:1.5;}
+.info-box{background:rgba(37,99,235,0.07);border-left:4px solid var(--accent2);border-radius:0 7px 7px 0;padding:9px 13px;font-size:12px;color:#94a3b8;margin-bottom:14px;}
+.info-box b{color:var(--accent3);}
+.warn-box{background:rgba(239,68,68,0.06);border-left:4px solid var(--red);border-radius:0 7px 7px 0;padding:9px 13px;font-size:12px;color:#94a3b8;margin-bottom:14px;}
+.warn-box b{color:#f87171;}
+.wt-row{display:flex;align-items:center;gap:10px;margin-bottom:7px;}
+.wt-lbl{width:110px;font-size:11px;color:var(--text3);flex-shrink:0;}
+.wt-val{width:36px;font-family:'Orbitron',monospace;font-size:11px;color:var(--accent3);flex-shrink:0;text-align:right;}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:4px;background:var(--border);border-radius:2px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--accent2);border-radius:50%;cursor:pointer;box-shadow:0 0 6px var(--accent);}
+details>summary{cursor:pointer;font-size:11px;color:var(--accent3);letter-spacing:2px;padding:9px 13px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;list-style:none;}
+details>summary::-webkit-details-marker{display:none;}
+details[open]>summary{border-radius:6px 6px 0 0;}
+.wt-panel{padding:14px;background:var(--bg2);border:1px solid var(--border);border-top:none;border-radius:0 0 6px 6px;margin-bottom:14px;}
+footer{text-align:center;padding:18px;border-top:1px solid var(--border);font-size:10px;color:var(--text2);letter-spacing:1.5px;margin-top:36px;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--accent);}
+</style>
+</head>
+<body>
+
+<header id="app-header">
+  <div class="header-brand">🛡️ <span class="w">WAR</span> INTELLIGENCE DASHBOARD <span style="font-size:9px;color:var(--text2);font-weight:400;">v1.0</span></div>
+  <div class="header-status">
+    <div class="status-dot"></div>
+    <span class="status-text">SYSTEM ACTIVE</span>
+    <span class="status-text" id="live-time"></span>
+  </div>
+</header>
+
+<nav id="main-nav">
+  <button class="nav-btn active" onclick="showPage('home',this)">🏠 Home</button>
+  <button class="nav-btn" onclick="showPage('country',this)">🌍 Country Intel</button>
+  <button class="nav-btn" onclick="showPage('compare',this)">⚔️ Compare</button>
+  <button class="nav-btn" onclick="showPage('risk',this)">📊 Conflict Risk</button>
+  <button class="nav-btn" onclick="showPage('rcas',this)">💥 War Outcome</button>
+  <button class="nav-btn" onclick="showPage('trends',this)">📈 Trends</button>
+  <button class="nav-btn" onclick="showPage('ranking',this)">🗺️ Ranking</button>
+</nav>
+
+<!-- HOME -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <h1>🛡️ WAR INTELLIGENCE DASHBOARD</h1>
+    <p>GEOPOLITICAL RISK ASSESSMENT · MILITARY BALANCE · CONFLICT SIMULATION</p>
+  </div>
+  <div class="cards-row">
+    <div class="mcard"><div class="lbl">Countries Tracked</div><div class="val">20</div></div>
+    <div class="mcard"><div class="lbl">Data Period</div><div class="val" style="font-size:13px;">2000–2023</div></div>
+    <div class="mcard"><div class="lbl">ML Model</div><div class="val" style="font-size:12px;">LOGISTIC REG</div></div>
+    <div class="mcard"><div class="lbl">RCAS Engine</div><div class="val" style="font-size:13px;color:var(--green);">ONLINE ✓</div></div>
+  </div>
+  <div class="grid2">
+    <div>
+      <div class="sec-hdr">⚡ QUICK RISK SCAN — KEY PAIRS (2023)</div>
+      <div id="home-scan"></div>
+    </div>
+    <div>
+      <div class="sec-hdr">🏆 TOP 10 MILITARY POWERS</div>
+      <div class="chart-box"><canvas id="ch-home-top10"></canvas></div>
+    </div>
+  </div>
+  <div class="sec-hdr" style="margin-top:22px;">📋 NAVIGATE MODULES</div>
+  <div class="grid4">
+    <div class="mod-card" onclick="showPage('country',null)"><div class="mod-icon">🌍</div><div class="mod-title">Country Intel</div><div class="mod-desc">Profiles, hardware, radar & terror trends</div></div>
+    <div class="mod-card" onclick="showPage('compare',null)"><div class="mod-icon">⚔️</div><div class="mod-title">Compare Mode</div><div class="mod-desc">Side-by-side metrics & radar overlay</div></div>
+    <div class="mod-card" onclick="showPage('risk',null)"><div class="mod-icon">📊</div><div class="mod-title">Conflict Risk</div><div class="mod-desc">ML escalation probability model</div></div>
+    <div class="mod-card" onclick="showPage('rcas',null)"><div class="mod-icon">💥</div><div class="mod-title">RCAS Engine</div><div class="mod-desc">Relative Combat Advantage Score</div></div>
+    <div class="mod-card" onclick="showPage('trends',null)"><div class="mod-icon">📈</div><div class="mod-title">Trends</div><div class="mod-desc">Historical military & conflict data</div></div>
+    <div class="mod-card" onclick="showPage('ranking',null)"><div class="mod-icon">🗺️</div><div class="mod-title">Ranking</div><div class="mod-desc">Global firepower index & table</div></div>
+  </div>
+</div>
+
+<!-- COUNTRY INTEL -->
+<div id="page-country" class="page">
+  <div class="sec-hdr">🌍 COUNTRY INTELLIGENCE MODULE</div>
+  <div class="ctrl-row">
+    <div class="ctrl-grp" style="max-width:280px;"><label>Select Country</label>
+      <select id="sel-country" onchange="renderCountry()"></select>
+    </div>
+  </div>
+  <div id="country-banner" style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;margin-bottom:16px;"></div>
+  <div class="sec-hdr">📊 NATIONAL PROFILE</div>
+  <div class="grid4" id="country-profile"></div>
+  <div class="sec-hdr">🪖 MILITARY PERSONNEL</div>
+  <div class="grid3" id="country-personnel"></div>
+  <div class="sec-hdr">🔧 MILITARY HARDWARE</div>
+  <div class="grid6" id="country-hardware"></div>
+  <div class="grid2" style="margin-top:20px;">
+    <div><div class="sec-hdr">📡 CAPABILITY RADAR</div><div class="chart-box"><canvas id="ch-country-radar"></canvas></div></div>
+    <div><div class="sec-hdr">⚠️ TERROR INCIDENT TREND</div><div class="chart-box"><canvas id="ch-country-terror"></canvas></div></div>
+  </div>
+</div>
+
+<!-- COMPARE -->
+<div id="page-compare" class="page">
+  <div class="sec-hdr">⚔️ COUNTRY VS COUNTRY COMPARISON</div>
+  <div class="ctrl-row">
+    <div class="ctrl-grp"><label>Country A</label><select id="sel-cmp-a" onchange="renderCompare()"></select></div>
+    <div class="ctrl-grp"><label>Country B</label><select id="sel-cmp-b" onchange="renderCompare()"></select></div>
+    <div class="ctrl-grp" style="max-width:140px;"><label>Year</label><select id="sel-cmp-yr" onchange="renderCompare()"></select></div>
+  </div>
+  <div id="cmp-banner" class="vs-banner"></div>
+  <div class="sec-hdr">📊 STRENGTH COMPARISON</div>
+  <div id="cmp-bars"></div>
+  <div class="grid2" style="margin-top:16px;">
+    <div><div class="sec-hdr">📡 RADAR OVERLAY</div><div class="chart-box"><canvas id="ch-cmp-radar"></canvas></div></div>
+    <div><div class="sec-hdr">💰 ECONOMIC COMPARISON</div><div class="chart-box"><canvas id="ch-cmp-econ"></canvas></div></div>
+  </div>
+  <div class="sec-hdr">🗺️ CONTEXT</div>
+  <div class="grid3" id="cmp-context"></div>
+</div>
+
+<!-- CONFLICT RISK -->
+<div id="page-risk" class="page">
+  <div class="sec-hdr">📊 CONFLICT RISK MODEL</div>
+  <div class="info-box"><b>Logistic Regression</b> trained on historical conflict data. Features: power gap, budget ratio, troop differential, border adjacency, nuclear status, terror trend.</div>
+  <div class="ctrl-row">
+    <div class="ctrl-grp"><label>Country A</label><select id="sel-risk-a" onchange="renderRisk()"></select></div>
+    <div class="ctrl-grp"><label>Country B</label><select id="sel-risk-b" onchange="renderRisk()"></select></div>
+    <div class="ctrl-grp" style="max-width:140px;"><label>Year</label><select id="sel-risk-yr" onchange="renderRisk()"></select></div>
+  </div>
+  <div class="grid2">
+    <div>
+      <div class="gauge-wrap" id="risk-gauge"></div>
+      <div class="chart-box"><canvas id="ch-risk-donut" style="max-height:190px;"></canvas></div>
+    </div>
+    <div>
+      <div class="sec-hdr">🔬 FEATURE ANALYSIS</div>
+      <div id="risk-features"></div>
+      <div class="sec-hdr">📜 MODEL COEFFICIENTS</div>
+      <div id="risk-coefs"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RCAS -->
+<div id="page-rcas" class="page">
+  <div class="sec-hdr">💥 WAR OUTCOME SIMULATION — RCAS ENGINE</div>
+  <div class="warn-box"><b>⚠️ DISCLAIMER:</b> Calculates <b>Relative Combat Advantage Score (RCAS)</b> — not a war prediction. War outcomes depend on countless unquantified factors. <b>Educational use only.</b></div>
+  <div class="ctrl-row">
+    <div class="ctrl-grp"><label>Country A</label><select id="sel-rcas-a" onchange="renderRCAS()"></select></div>
+    <div class="ctrl-grp"><label>Country B</label><select id="sel-rcas-b" onchange="renderRCAS()"></select></div>
+  </div>
+  <details id="wt-details">
+    <summary>⚙️ CUSTOMIZE RCAS WEIGHTS</summary>
+    <div class="wt-panel">
+      <div class="wt-row"><span class="wt-lbl">Ground Forces</span><input type="range" id="wt-ground" min="5" max="60" value="35" oninput="document.getElementById('wv-ground').textContent=this.value+'%';renderRCAS()"><span class="wt-val" id="wv-ground">35%</span></div>
+      <div class="wt-row"><span class="wt-lbl">Air Power</span><input type="range" id="wt-air" min="5" max="50" value="30" oninput="document.getElementById('wv-air').textContent=this.value+'%';renderRCAS()"><span class="wt-val" id="wv-air">30%</span></div>
+      <div class="wt-row"><span class="wt-lbl">Naval Strength</span><input type="range" id="wt-naval" min="5" max="40" value="20" oninput="document.getElementById('wv-naval').textContent=this.value+'%';renderRCAS()"><span class="wt-val" id="wv-naval">20%</span></div>
+      <div class="wt-row"><span class="wt-lbl">Economy</span><input type="range" id="wt-econ" min="5" max="30" value="15" oninput="document.getElementById('wv-econ').textContent=this.value+'%';renderRCAS()"><span class="wt-val" id="wv-econ">15%</span></div>
+    </div>
+  </details>
+  <div class="grid2" id="rcas-cards" style="margin-bottom:18px;"></div>
+  <div class="sec-hdr">🔍 DIMENSIONAL BREAKDOWN</div>
+  <div id="rcas-breakdown"></div>
+  <div class="grid2" style="margin-top:16px;">
+    <div><div class="sec-hdr">📊 ADVANTAGE PIE</div><div class="chart-box"><canvas id="ch-rcas-pie"></canvas></div></div>
+    <div><div class="sec-hdr">📡 DOMAIN SCORES</div><div class="chart-box"><canvas id="ch-rcas-bar"></canvas></div></div>
+  </div>
+</div>
+
+<!-- TRENDS -->
+<div id="page-trends" class="page">
+  <div class="sec-hdr">📈 HISTORICAL TREND EXPLORER</div>
+  <div class="ctrl-row">
+    <div class="ctrl-grp"><label>Country</label><select id="sel-trend-c" onchange="renderTrends()"></select></div>
+    <div class="ctrl-grp" style="max-width:130px;"><label>From Year</label><select id="sel-trend-from" onchange="renderTrends()"></select></div>
+    <div class="ctrl-grp" style="max-width:130px;"><label>To Year</label><select id="sel-trend-to" onchange="renderTrends()"></select></div>
+  </div>
+  <div class="grid2">
+    <div><div class="sec-hdr">💰 DEFENSE BUDGET ($B)</div><div class="chart-box"><canvas id="ch-tr-budget"></canvas></div></div>
+    <div><div class="sec-hdr">🪖 ACTIVE PERSONNEL</div><div class="chart-box"><canvas id="ch-tr-pers"></canvas></div></div>
+  </div>
+  <div class="grid2" style="margin-top:16px;">
+    <div><div class="sec-hdr">🛡️ TANK FLEET</div><div class="chart-box"><canvas id="ch-tr-tanks"></canvas></div></div>
+    <div><div class="sec-hdr">⚠️ TERROR INCIDENTS</div><div class="chart-box"><canvas id="ch-tr-terror"></canvas></div></div>
+  </div>
+  <div class="sec-hdr" style="margin-top:8px;">🔥 CONFLICT EVENT TIMELINE</div>
+  <div class="ctrl-row">
+    <div class="ctrl-grp" style="max-width:340px;"><label>Conflict Pair</label><select id="sel-trend-pair" onchange="renderConflictTimeline()"></select></div>
+  </div>
+  <div class="chart-box"><canvas id="ch-tr-conflict" style="max-height:230px;"></canvas></div>
+</div>
+
+<!-- RANKING -->
+<div id="page-ranking" class="page">
+  <div class="sec-hdr">🗺️ GLOBAL FIREPOWER RANKING</div>
+  <div class="grid2">
+    <div><div class="sec-hdr">📡 BUDGET vs PERSONNEL (bubble = nuclear)</div><div class="chart-box"><canvas id="ch-rk-bubble" style="max-height:300px;"></canvas></div></div>
+    <div><div class="sec-hdr">📊 TOP 10 DEFENSE BUDGETS</div><div class="chart-box"><canvas id="ch-rk-budget" style="max-height:300px;"></canvas></div></div>
+  </div>
+  <div class="sec-hdr">📋 COMPLETE RANKINGS TABLE</div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Rank</th><th>Country</th><th>Power Index</th><th>Budget ($B)</th><th>Active Personnel</th><th>Tanks</th><th>Aircraft</th><th>Naval</th><th>Nuclear</th></tr></thead>
+      <tbody id="rank-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<footer>WAR INTELLIGENCE DASHBOARD v1.0 · EDUCATIONAL / ANALYTICAL USE ONLY · DUMMY DATA — NOT OPERATIONAL · Built with Chart.js</footer>
+
+<script>
+// ══════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════
+const COUNTRIES=["USA","Russia","China","India","France","UK","Germany","Pakistan","Israel","Japan","South Korea","Turkey","Brazil","Iran","Saudi Arabia","Australia","North Korea","Egypt","Ukraine","Poland"];
+const FLAGS={USA:"🇺🇸",Russia:"🇷🇺",China:"🇨🇳",India:"🇮🇳",France:"🇫🇷",UK:"🇬🇧",Germany:"🇩🇪",Pakistan:"🇵🇰",Israel:"🇮🇱",Japan:"🇯🇵","South Korea":"🇰🇷",Turkey:"🇹🇷",Brazil:"🇧🇷",Iran:"🇮🇷","Saudi Arabia":"🇸🇦",Australia:"🇦🇺","North Korea":"🇰🇵",Egypt:"🇪🇬",Ukraine:"🇺🇦",Poland:"🇵🇱"};
+const REGIONS={USA:"Americas",Russia:"Europe/Asia",China:"Asia",India:"Asia",France:"Europe",UK:"Europe",Germany:"Europe",Pakistan:"Asia",Israel:"Middle East",Japan:"Asia","South Korea":"Asia",Turkey:"Middle East/Europe",Brazil:"Americas",Iran:"Middle East","Saudi Arabia":"Middle East",Australia:"Oceania","North Korea":"Asia",Egypt:"Africa",Ukraine:"Europe",Poland:"Europe"};
+const BORDERS=[["Russia","Ukraine"],["India","Pakistan"],["India","China"],["China","Russia"],["North Korea","South Korea"],["Israel","Iran"],["Turkey","Iran"],["Saudi Arabia","Iran"],["Poland","Ukraine"],["Germany","Poland"],["France","Germany"]];
+
+const MIL={
+  "USA":          {gdp:25000,budget:858, active:1400000,reserve:850000, tanks:5500, aircraft:13000,naval:490,subs:68,carriers:11,nuclear:5550,rank:1, pi:0.0712},
+  "Russia":       {gdp:1800, budget:65,  active:900000, reserve:2000000,tanks:12500,aircraft:4200, naval:600,subs:64,carriers:1, nuclear:6200,rank:2, pi:0.0714},
+  "China":        {gdp:18000,budget:225, active:2035000,reserve:510000, tanks:5250, aircraft:3285, naval:730,subs:79,carriers:3, nuclear:350, rank:3, pi:0.0857},
+  "India":        {gdp:3500, budget:72,  active:1450000,reserve:1155000,tanks:4614, aircraft:2200, naval:295,subs:17,carriers:2, nuclear:164, rank:4, pi:0.1025},
+  "UK":           {gdp:3100, budget:68,  active:148000, reserve:80000,  tanks:227,  aircraft:880,  naval:76, subs:11,carriers:2, nuclear:225, rank:5, pi:0.1435},
+  "France":       {gdp:2900, budget:55,  active:205000, reserve:35000,  tanks:406,  aircraft:1100, naval:180,subs:10,carriers:1, nuclear:290, rank:9, pi:0.1848},
+  "Germany":      {gdp:4200, budget:55,  active:183000, reserve:30000,  tanks:266,  aircraft:714,  naval:81, subs:6, carriers:0, nuclear:0,   rank:19,pi:0.2461},
+  "Japan":        {gdp:4200, budget:46,  active:247000, reserve:56000,  tanks:1004, aircraft:1480, naval:155,subs:22,carriers:0, nuclear:0,   rank:8, pi:0.1801},
+  "South Korea":  {gdp:1800, budget:46,  active:555000, reserve:3100000,tanks:2614, aircraft:1595, naval:166,subs:22,carriers:0, nuclear:0,   rank:6, pi:0.1505},
+  "Pakistan":     {gdp:380,  budget:10,  active:654000, reserve:550000, tanks:2627, aircraft:1387, naval:114,subs:9, carriers:0, nuclear:165, rank:10,pi:0.1711},
+  "Turkey":       {gdp:900,  budget:19,  active:355000, reserve:380000, tanks:3022, aircraft:1067, naval:194,subs:12,carriers:0, nuclear:0,   rank:11,pi:0.1788},
+  "Israel":       {gdp:480,  budget:24,  active:170000, reserve:465000, tanks:2200, aircraft:597,  naval:67, subs:5, carriers:0, nuclear:90,  rank:18,pi:0.2461},
+  "Brazil":       {gdp:2000, budget:19,  active:365000, reserve:1340000,tanks:469,  aircraft:760,  naval:110,subs:5, carriers:1, nuclear:0,   rank:12,pi:0.1977},
+  "Iran":         {gdp:365,  budget:10,  active:525000, reserve:350000, tanks:4071, aircraft:551,  naval:398,subs:19,carriers:0, nuclear:0,   rank:17,pi:0.2451},
+  "Saudi Arabia": {gdp:1000, budget:75,  active:257000, reserve:0,      tanks:1200, aircraft:848,  naval:55, subs:0, carriers:0, nuclear:0,   rank:25,pi:0.3207},
+  "Australia":    {gdp:1700, budget:33,  active:58600,  reserve:28700,  tanks:59,   aircraft:465,  naval:48, subs:6, carriers:0, nuclear:0,   rank:16,pi:0.2377},
+  "North Korea":  {gdp:18,   budget:4,   active:1280000,reserve:6000000,tanks:5500, aircraft:940,  naval:967,subs:73,carriers:0, nuclear:50,  rank:36,pi:0.4672},
+  "Egypt":        {gdp:470,  budget:11,  active:438500, reserve:479000, tanks:4624, aircraft:1107, naval:316,subs:8, carriers:0, nuclear:0,   rank:14,pi:0.2283},
+  "Ukraine":      {gdp:160,  budget:44,  active:500000, reserve:1000000,tanks:1700, aircraft:318,  naval:38, subs:1, carriers:0, nuclear:0,   rank:22,pi:0.3272},
+  "Poland":       {gdp:700,  budget:17,  active:180000, reserve:75000,  tanks:1055, aircraft:465,  naval:82, subs:5, carriers:0, nuclear:0,   rank:21,pi:0.3248}
+};
+
+// Seeded RNG
+function mkRng(seed){seed=seed|0;return function(){seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};}
+
+// Terror data (generated once)
+const TERROR_BASE={Pakistan:50,Iran:20,Israel:30,Russia:15,India:25,Turkey:20,Egypt:18,USA:5,France:8,Germany:3,UK:7};
+const TERROR={};
+COUNTRIES.forEach(c=>{
+  const rng=mkRng(c.split('').reduce((a,ch)=>a*31+ch.charCodeAt(0),7));
+  const base=TERROR_BASE[c]||5;
+  TERROR[c]=[];
+  for(let y=2000;y<=2023;y++){
+    const v=Math.max(0,Math.round(base*(0.65+rng()*0.7)+rng()*4-2));
+    TERROR[c].push({year:y,v});
+  }
+});
+
+// Growth factors per country (generated once)
+const GROWTH={};
+COUNTRIES.forEach(c=>{
+  const rng=mkRng(c.split('').reduce((a,ch)=>a*17+ch.charCodeAt(0),13));
+  const gf=[1];
+  for(let i=1;i<24;i++) gf.push(gf[i-1]*(1+rng()*0.045-0.007));
+  GROWTH[c]=gf;
+});
+
+// Conflict pairs
+const CPAIRS=[
+  {a:"India",b:"Pakistan"},{a:"Russia",b:"Ukraine"},{a:"Israel",b:"Iran"},
+  {a:"USA",b:"Iran"},{a:"North Korea",b:"South Korea"},{a:"China",b:"India"}
+];
+const CONFLICT_CACHE={};
+function getConflict(a,b){
+  const key=a+'|'+b;
+  if(CONFLICT_CACHE[key]) return CONFLICT_CACHE[key];
+  const rng=mkRng((a+b).split('').reduce((acc,ch)=>acc*31+ch.charCodeAt(0),3));
+  const data=[];
+  for(let y=2000;y<=2023;y++){
+    const events=Math.round(rng()*6);
+    const fatal=events*Math.round(20+rng()*80);
+    data.push({year:y,events,fatal,esc:events>3?1:0});
+  }
+  CONFLICT_CACHE[key]=data;
+  return data;
+}
+
+// ══════════════════════════════════════════
+// ML — Logistic Regression
+// ══════════════════════════════════════════
+const LRC={bias:-1.62,power_gap:1.82,budget_ratio:0.94,troop_diff:0.67,border:2.31,nuclear:-0.88,terror:1.45};
+function sigmoid(z){return 1/(1+Math.exp(-z));}
+function avgArr(arr){return arr.length?arr.reduce((s,v)=>s+v,0)/arr.length:0;}
+function hasBorder(a,b){return BORDERS.some(p=>(p[0]===a&&p[1]===b)||(p[0]===b&&p[1]===a));}
+
+function predictRisk(ca,cb,year){
+  const ma=MIL[ca],mb=MIL[cb];
+  if(!ma||!mb) return 0.5;
+  const pg=Math.abs(ma.pi-mb.pi);
+  const br=Math.min((ma.budget+1)/(mb.budget+1),10)/10;
+  const td=Math.abs(ma.active-mb.active)/2035000;
+  const bord=hasBorder(ca,cb)?1:0;
+  const nuke=(ma.nuclear>0||mb.nuclear>0)?1:0;
+  const ta=avgArr((TERROR[ca]||[]).filter(d=>d.year<=year).slice(-5).map(d=>d.v));
+  const tb=avgArr((TERROR[cb]||[]).filter(d=>d.year<=year).slice(-5).map(d=>d.v));
+  const terr=((ta||5)+(tb||5))/200;
+  const z=LRC.bias+LRC.power_gap*pg+LRC.budget_ratio*br+LRC.troop_diff*td+LRC.border*bord+LRC.nuclear*nuke+LRC.terror*terr;
+  return sigmoid(z);
+}
+
+function computeRCAS(ca,cb){
+  const ma=MIL[ca],mb=MIL[cb];
+  const wG=+document.getElementById('wt-ground').value/100;
+  const wA=+document.getElementById('wt-air').value/100;
+  const wN=+document.getElementById('wt-naval').value/100;
+  const wE=+document.getElementById('wt-econ').value/100;
+  const wT=wG+wA+wN+wE;
+  const W={g:wG/wT,a:wA/wT,n:wN/wT,e:wE/wT};
+  const allKey=k=>COUNTRIES.map(c=>MIL[c][k]);
+  function norm(v,k){const arr=allKey(k),mn=Math.min(...arr),mx=Math.max(...arr);return(v-mn)/(mx-mn+1e-9);}
+  const gA=0.4*norm(ma.tanks,'tanks')+0.3*norm(ma.active,'active')+0.3*norm(ma.budget,'budget');
+  const gB=0.4*norm(mb.tanks,'tanks')+0.3*norm(mb.active,'active')+0.3*norm(mb.budget,'budget');
+  const aA=norm(ma.aircraft,'aircraft'), aB=norm(mb.aircraft,'aircraft');
+  const nA=norm(ma.naval,'naval'),       nB=norm(mb.naval,'naval');
+  const eA=norm(ma.budget,'budget'),     eB=norm(mb.budget,'budget');
+  const nuA=ma.nuclear>0?0.1*norm(ma.nuclear,'nuclear'):0;
+  const nuB=mb.nuclear>0?0.1*norm(mb.nuclear,'nuclear'):0;
+  const rA=W.g*gA+W.a*aA+W.n*nA+W.e*eA+nuA;
+  const rB=W.g*gB+W.a*aB+W.n*nB+W.e*eB+nuB;
+  const tot=rA+rB+1e-9;
+  return{
+    pA:+(rA/tot*100).toFixed(1), pB:+(rB/tot*100).toFixed(1),
+    bd:{
+      ground:[+(gA*100).toFixed(1),+(gB*100).toFixed(1)],
+      air:   [+(aA*100).toFixed(1),+(aB*100).toFixed(1)],
+      naval: [+(nA*100).toFixed(1),+(nB*100).toFixed(1)],
+      econ:  [+(eA*100).toFixed(1),+(eB*100).toFixed(1)]
+    }
+  };
+}
+
+// ══════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════
+const F=c=>FLAGS[c]||'';
+const fmt=n=>Number(n).toLocaleString();
+function riskColor(p){return p>=0.6?'#ef4444':p>=0.35?'#f97316':'#22c55e';}
+function riskLabel(p){return p>=0.6?'HIGH RISK':p>=0.35?'MEDIUM RISK':'LOW RISK';}
+function riskCls(p){return p>=0.6?'risk-high':p>=0.35?'risk-med':'risk-low';}
+function card(lbl,val,sz){return`<div class="mcard"><div class="lbl">${lbl}</div><div class="val"${sz?` style="font-size:${sz}"`:''}>${val}</div></div>`;}
+function pbar(lbl,va,vb){
+  const tot=va+vb+1e-9,pA=(va/tot*100).toFixed(1),pB=(vb/tot*100).toFixed(1);
+  return`<div class="pb-row"><div class="pb-meta"><span class="va">${fmt(va)}</span><span class="lbl">${lbl}</span><span class="vb">${fmt(vb)}</span></div><div class="pb-track"><div class="pb-a" style="width:${pA}%"></div><div class="pb-b" style="width:${pB}%"></div></div></div>`;
+}
+
+// Chart.js default config
+const CDEF={
+  responsive:true,maintainAspectRatio:true,
+  plugins:{legend:{labels:{color:'#94a3b8',font:{family:"'Rajdhani',sans-serif",size:11}}}},
+  scales:{
+    x:{grid:{color:'rgba(22,35,64,0.8)'},ticks:{color:'#64748b',font:{family:"'Rajdhani',sans-serif"}}},
+    y:{grid:{color:'rgba(22,35,64,0.8)'},ticks:{color:'#64748b',font:{family:"'Rajdhani',sans-serif"}}}
+  }
+};
+const CHARTS={};
+function killChart(id){if(CHARTS[id]){CHARTS[id].destroy();delete CHARTS[id];}}
+function newChart(id,cfg){killChart(id);CHARTS[id]=new Chart(document.getElementById(id).getContext('2d'),cfg);return CHARTS[id];}
+
+// Radar defaults
+function radarOpts(extra){
+  return Object.assign({
+    scales:{r:{grid:{color:'rgba(22,35,64,0.9)'},pointLabels:{color:'#94a3b8',font:{family:"'Rajdhani',sans-serif",size:10}},ticks:{color:'#475569',backdropColor:'transparent'},suggestedMin:0,suggestedMax:100}},
+    plugins:{legend:{labels:{color:'#94a3b8',font:{family:"'Rajdhani',sans-serif",size:11}}}}
+  },extra||{});
+}
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+const PAGE_RENDERS={home:renderHome,country:renderCountry,compare:renderCompare,risk:renderRisk,rcas:renderRCAS,trends:renderTrends,ranking:renderRanking};
+
+function showPage(id, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const pg=document.getElementById('page-'+id);
+  if(pg) pg.classList.add('active');
+  if(btn) btn.classList.add('active');
+  else document.querySelectorAll('.nav-btn').forEach(b=>{if(b.getAttribute('onclick')&&b.getAttribute('onclick').includes("'"+id+"'"))b.classList.add('active');});
+  if(PAGE_RENDERS[id]) PAGE_RENDERS[id]();
+}
+
+// ══════════════════════════════════════════
+// INIT SELECTS
+// ══════════════════════════════════════════
+function initSelects(){
+  const cOpts=COUNTRIES.map(c=>`<option value="${c}">${F(c)} ${c}</option>`).join('');
+  const yOpts=Array.from({length:24},(_,i)=>2023-i).map(y=>`<option value="${y}">${y}</option>`).join('');
+
+  ['sel-country','sel-cmp-a','sel-cmp-b','sel-risk-a','sel-risk-b','sel-rcas-a','sel-rcas-b','sel-trend-c'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el){el.innerHTML=cOpts;}
+  });
+  ['sel-cmp-yr','sel-risk-yr'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=yOpts;});
+
+  // Trend year selects
+  const tfEl=document.getElementById('sel-trend-from');
+  const ttEl=document.getElementById('sel-trend-to');
+  if(tfEl)tfEl.innerHTML=yOpts;
+  if(ttEl)ttEl.innerHTML=yOpts;
+  if(ttEl)ttEl.value='2023';
+  if(tfEl)tfEl.value='2010';
+
+  // Default selections
+  const setVal=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val;};
+  setVal('sel-cmp-a','USA'); setVal('sel-cmp-b','China');
+  setVal('sel-risk-a','India'); setVal('sel-risk-b','Pakistan');
+  setVal('sel-rcas-a','USA'); setVal('sel-rcas-b','China');
+  setVal('sel-trend-c','India');
+
+  // Conflict pairs
+  const pEl=document.getElementById('sel-trend-pair');
+  if(pEl) CPAIRS.forEach(p=>{pEl.insertAdjacentHTML('beforeend',`<option value="${p.a}|${p.b}">${F(p.a)} ${p.a} vs ${F(p.b)} ${p.b}</option>`);});
+}
+
+// ══════════════════════════════════════════
+// RENDER: HOME
+// ══════════════════════════════════════════
+function renderHome(){
+  const pairs=[["India","Pakistan"],["Russia","Ukraine"],["North Korea","South Korea"],["Israel","Iran"],["USA","China"],["China","India"]];
+  document.getElementById('home-scan').innerHTML=pairs.map(([a,b])=>{
+    const p=predictRisk(a,b,2023),col=riskColor(p);
+    return`<div class="scan-row" style="border-left-color:${col}"><span class="scan-pair">${F(a)} ${a} <span style="color:#334155">vs</span> ${F(b)} ${b}</span><span class="scan-risk" style="color:${col}">${(p*100).toFixed(0)}% ${riskLabel(p)}</span></div>`;
+  }).join('');
+
+  const top10=COUNTRIES.map(c=>({c,r:MIL[c].rank,pi:MIL[c].pi})).sort((a,b)=>a.r-b.r).slice(0,10);
+  newChart('ch-home-top10',{
+    type:'bar',
+    data:{
+      labels:top10.map(x=>`${F(x.c)} ${x.c}`),
+      datasets:[{
+        label:'Strength Score',
+        data:top10.map(x=>+(1-x.pi).toFixed(3)),
+        backgroundColor:top10.map((_,i)=>`rgba(37,99,235,${0.95-i*0.08})`),
+        borderColor:'rgba(22,35,64,0.8)',borderWidth:1
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{display:false,grid:{display:false}},
+        y:{grid:{color:'rgba(22,35,64,0.8)'},ticks:{color:'#94a3b8',font:{family:"'Rajdhani',sans-serif",size:11}}}
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════
+// RENDER: COUNTRY INTEL
+// ══════════════════════════════════════════
+function renderCountry(){
+  const c=document.getElementById('sel-country').value;
+  const m=MIL[c];
+  if(!m) return;
+
+  document.getElementById('country-banner').innerHTML=
+    `<div style="font-size:48px;line-height:1;">${F(c)}</div>`+
+    `<div style="font-family:'Orbitron',monospace;font-size:20px;color:#e2e8f0;margin:8px 0 4px;letter-spacing:3px;">${c.toUpperCase()}</div>`+
+    `<div style="font-size:11px;color:#64748b;letter-spacing:2px;">Region: ${REGIONS[c]||'—'} &nbsp;·&nbsp; Global Firepower Rank: #${m.rank} &nbsp;·&nbsp; Power Index: ${m.pi}</div>`;
+
+  document.getElementById('country-profile').innerHTML=
+    card('GDP (USD Bn)','$'+m.gdp.toLocaleString()+'B')+
+    card('Defense Budget','$'+m.budget+'B')+
+    card('Firepower Rank','#'+m.rank)+
+    card('Nuclear Warheads',m.nuclear>0?m.nuclear.toLocaleString():'None');
+
+  document.getElementById('country-personnel').innerHTML=
+    card('Active Personnel',fmt(m.active))+
+    card('Reserve Personnel',fmt(m.reserve))+
+    card('Total Military',fmt(m.active+m.reserve));
+
+  document.getElementById('country-hardware').innerHTML=
+    card('Tanks',fmt(m.tanks))+
+    card('Aircraft',fmt(m.aircraft))+
+    card('Naval Vessels',fmt(m.naval))+
+    card('Submarines',m.subs)+
+    card('Carriers',m.carriers)+
+    card('Def % GDP',(m.budget/m.gdp*100).toFixed(1)+'%');
+
+  const maxV=[12500,13000,970,80,2035000,858];
+  const keys=['tanks','aircraft','naval','subs','active','budget'];
+  const normVals=keys.map((k,i)=>Math.min(m[k]/maxV[i]*100,100));
+
+  newChart('ch-country-radar',{
+    type:'radar',
+    data:{
+      labels:['Tanks','Aircraft','Naval','Submarines','Personnel','Budget'],
+      datasets:[{
+        label:c,data:normVals,fill:true,
+        backgroundColor:'rgba(37,99,235,0.18)',borderColor:'#3b82f6',
+        pointBackgroundColor:'#60a5fa',borderWidth:2
+      }]
+    },
+    options:radarOpts()
+  });
+
+  const td=TERROR[c]||[];
+  newChart('ch-country-terror',{
+    type:'line',
+    data:{
+      labels:td.map(d=>d.year),
+      datasets:[{label:'Terror Attacks',data:td.map(d=>d.v),fill:true,
+        backgroundColor:'rgba(239,68,68,0.1)',borderColor:'#ef4444',borderWidth:2,pointRadius:2,tension:0.35}]
+    },
+    options:{...CDEF,plugins:{legend:{display:false}}}
+  });
+}
+
+// ══════════════════════════════════════════
+// RENDER: COMPARE
+// ══════════════════════════════════════════
+function renderCompare(){
+  const ca=document.getElementById('sel-cmp-a').value;
+  const cb=document.getElementById('sel-cmp-b').value;
+  if(!ca||!cb||ca===cb) return;
+  const ma=MIL[ca],mb=MIL[cb];
+
+  document.getElementById('cmp-banner').innerHTML=
+    `<div class="vs-country"><div class="vs-flag">${F(ca)}</div><div class="vs-name">${ca}</div><div class="vs-rank">Rank #${ma.rank}</div></div>`+
+    `<div class="vs-sep">VS</div>`+
+    `<div class="vs-country"><div class="vs-flag">${F(cb)}</div><div class="vs-name">${cb}</div><div class="vs-rank">Rank #${mb.rank}</div></div>`;
+
+  const metrics=[
+    ['Defense Budget ($B)',ma.budget,mb.budget],
+    ['Active Personnel',ma.active,mb.active],
+    ['Tanks',ma.tanks,mb.tanks],
+    ['Aircraft',ma.aircraft,mb.aircraft],
+    ['Naval Vessels',ma.naval,mb.naval],
+    ['Submarines',ma.subs,mb.subs],
+    ['Nuclear Warheads',ma.nuclear,mb.nuclear]
+  ];
+  document.getElementById('cmp-bars').innerHTML=metrics.map(([l,a,b])=>pbar(l,a,b)).join('');
+
+  const maxV=[12500,13000,970,80,2035000,858];
+  const keys=['tanks','aircraft','naval','subs','active','budget'];
+  const nA=keys.map((k,i)=>Math.min(ma[k]/maxV[i]*100,100));
+  const nB=keys.map((k,i)=>Math.min(mb[k]/maxV[i]*100,100));
+
+  newChart('ch-cmp-radar',{
+    type:'radar',
+    data:{
+      labels:['Tanks','Aircraft','Naval','Submarines','Personnel','Budget'],
+      datasets:[
+        {label:ca,data:nA,fill:true,backgroundColor:'rgba(37,99,235,0.18)',borderColor:'#3b82f6',pointBackgroundColor:'#60a5fa',borderWidth:2},
+        {label:cb,data:nB,fill:true,backgroundColor:'rgba(239,68,68,0.15)',borderColor:'#ef4444',pointBackgroundColor:'#f87171',borderWidth:2}
+      ]
+    },
+    options:radarOpts()
+  });
+
+  newChart('ch-cmp-econ',{
+    type:'bar',
+    data:{
+      labels:['GDP ($B)','Defense ($B)','Def % GDP'],
+      datasets:[
+        {label:ca,data:[ma.gdp,ma.budget,+(ma.budget/ma.gdp*100).toFixed(2)],backgroundColor:'rgba(37,99,235,0.75)',borderColor:'#3b82f6',borderWidth:1},
+        {label:cb,data:[mb.gdp,mb.budget,+(mb.budget/mb.gdp*100).toFixed(2)],backgroundColor:'rgba(239,68,68,0.7)',borderColor:'#ef4444',borderWidth:1}
+      ]
+    },
+    options:{...CDEF,plugins:{legend:{labels:{color:'#94a3b8',font:{family:"'Rajdhani',sans-serif"}}}}}
+  });
+
+  document.getElementById('cmp-context').innerHTML=
+    card('Share Border',hasBorder(ca,cb)?'YES 🔴':'NO 🟢')+
+    card('Nuclear Powers',(ma.nuclear>0?'✅':'❌')+' vs '+(mb.nuclear>0?'✅':'❌'))+
+    card('Budget Ratio',(ma.budget/Math.max(mb.budget,1)).toFixed(2)+'x');
+}
+
+// ══════════════════════════════════════════
+// RENDER: RISK
+// ══════════════════════════════════════════
+function renderRisk(){
+  const ca=document.getElementById('sel-risk-a').value;
+  const cb=document.getElementById('sel-risk-b').value;
+  const year=+(document.getElementById('sel-risk-yr').value||2023);
+  if(!ca||!cb||ca===cb) return;
+
+  const prob=predictRisk(ca,cb,year);
+  const pct=(prob*100).toFixed(0);
+  const col=riskColor(prob);
+
+  document.getElementById('risk-gauge').innerHTML=
+    `<div style="font-size:12px;color:#64748b;letter-spacing:2px;">${F(ca)} ${ca} vs ${F(cb)} ${cb} · ${year}</div>`+
+    `<div class="gauge-pct" style="color:${col}">${pct}%</div>`+
+    `<div class="gauge-lbl">ESCALATION PROBABILITY</div>`+
+    `<span class="risk-tag ${riskCls(prob)}">${riskLabel(prob)}</span>`;
+
+  newChart('ch-risk-donut',{
+    type:'doughnut',
+    data:{
+      labels:['Escalation Risk','No Escalation'],
+      datasets:[{
+        data:[prob*100,(1-prob)*100],
+        backgroundColor:[col,'rgba(22,35,64,0.9)'],
+        borderColor:[col,'rgba(22,35,64,0.5)'],
+        borderWidth:2
+      }]
+    },
+    options:{
+      cutout:'70%',responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{labels:{color:'#94a3b8',font:{family:"'Rajdhani',sans-serif"}}}}
+    }
+  });
+
+  const ma=MIL[ca],mb=MIL[cb];
+  const border=hasBorder(ca,cb);
+  const nukes=ma.nuclear>0||mb.nuclear>0;
+  const budgetRatio=Math.min((ma.budget+1)/(mb.budget+1),10);
+
+  document.getElementById('risk-features').innerHTML=[
+    {lbl:'Power Index Gap',val:Math.abs(ma.pi-mb.pi).toFixed(4),cls:'neu'},
+    {lbl:'Budget Ratio',val:budgetRatio.toFixed(2)+'x',cls:budgetRatio>3?'warn':'ok'},
+    {lbl:'Troop Differential',val:(Math.abs(ma.active-mb.active)/1e6).toFixed(3)+' M',cls:'neu'},
+    {lbl:'Border Adjacency',val:border?'YES':'NO',cls:border?'warn':'ok'},
+    {lbl:'Nuclear Powers',val:nukes?'YES':'NO',cls:nukes?'warn':'ok'}
+  ].map(f=>`<div class="feat-row ${f.cls}"><span class="feat-lbl">${f.lbl}</span><span class="feat-val">${f.val}</span></div>`).join('');
+
+  const coefs=[['Power Gap',LRC.power_gap],['Budget Ratio',LRC.budget_ratio],['Troop Diff',LRC.troop_diff],['Border',LRC.border],['Nuclear',LRC.nuclear],['Terror',LRC.terror]];
+  const maxC=Math.max(...coefs.map(x=>Math.abs(x[1])));
+  document.getElementById('risk-coefs').innerHTML=coefs.map(([lbl,coef])=>{
+    const w=+(Math.abs(coef)/maxC*100).toFixed(0),pos=coef>0;
+    return`<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;">
+      <span style="width:80px;font-size:10px;color:#64748b;text-align:right;flex-shrink:0;">${lbl}</span>
+      <div style="flex:1;height:11px;background:#0d1628;border-radius:3px;overflow:hidden;display:flex;${pos?'':'flex-direction:row-reverse'}">
+        <div style="width:${w}%;background:${pos?'#ef4444':'#22c55e'};height:100%;border-radius:3px;"></div>
+      </div>
+      <span style="font-family:'Orbitron',monospace;font-size:9px;color:${pos?'#f87171':'#4ade80'};width:38px;flex-shrink:0;">${coef>0?'+':''}${coef}</span>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+// RENDER: RCAS
+// ══════════════════════════════════════════
+function renderRCAS(){
+  const ca=document.getElementById('sel-rcas-a').value;
+  const cb=document.getElementById('sel-rcas-b').value;
+  if(!ca||!cb||ca===cb) return;
+
+  const{pA,pB,bd}=computeRCAS(ca,cb);
+  const winA=pA>=pB;
+
+  document.getElementById('rcas-cards').innerHTML=
+    `<div class="rcas-card ${winA?'winner':'loser'}">
+      <div style="font-size:40px;">${F(ca)}</div>
+      <div style="font-family:'Orbitron',monospace;font-size:16px;color:#93c5fd;margin-top:7px;">${ca}</div>
+      <div class="rcas-pct ${winA?'':'dim'}">${pA}%</div>
+      <div style="font-size:9px;color:#64748b;letter-spacing:2px;">COMBAT ADVANTAGE</div>
+      ${winA?'<div class="crown">⭐ HIGHER ADVANTAGE</div>':''}
+    </div>`+
+    `<div class="rcas-card ${winA?'loser':'winner'}">
+      <div style="font-size:40px;">${F(cb)}</div>
+      <div style="font-family:'Orbitron',monospace;font-size:16px;color:#93c5fd;margin-top:7px;">${cb}</div>
+      <div class="rcas-pct ${winA?'dim':''}">${pB}%</div>
+      <div style="font-size:9px;color:#64748b;letter-spacing:2px;">COMBAT ADVANTAGE</div>
+      ${!winA?'<div class="crown">⭐ HIGHER ADVANTAGE</div>':''}
+    </div>`;
+
+  const dims=[['Ground Forces','ground'],['Air Power','air'],['Naval Strength','naval'],['Economy','econ']];
+  document.getElementById('rcas-breakdown').innerHTML=dims.map(([lbl,k])=>{
+    const[va,vb]=bd[k];
+    return pbar(lbl,va,vb);
+  }).join('');
+
+  newChart('ch-rcas-pie',{
+    type:'doughnut',
+    data:{
+      labels:[ca,cb],
+      datasets:[{
+        data:[pA,pB],
+        backgroundColor:['rgba(37,99,235,0.82)','rgba(239,68,68,0.78)'],
+        borderColor:['#3b82f6','#ef4444'],borderWidth:2
+      }]
+    },
+    options:{cutout:'38%',plugins:{legend:{labels:{color:'#94a3b8',font:{family:"'Rajdhani',sans-serif"}}}}}
+  });
+
+  newChart('ch-rcas-bar',{
+    type:'bar',
+    data:{
+      labels:['Ground','Air','Naval','Economy'],
+      datasets:[
+        {label:ca,data:dims.map(([_,k])=>bd[k][0]),backgroundColor:'rgba(37,99,235,0.78)',borderColor:'#3b82f6',borderWidth:1},
+        {label:cb,data:dims.map(([_,k])=>bd[k][1]),backgroundColor:'rgba(239,68,68,0.74)',borderColor:'#ef4444',borderWidth:1}
+      ]
+    },
+    options:{...CDEF,plugins:{legend:{labels:{color:'#94a3b8',font:{family:"'Rajdhani',sans-serif"}}}}}
+  });
+}
+
+// ══════════════════════════════════════════
+// RENDER: TRENDS
+// ══════════════════════════════════════════
+function renderTrends(){
+  const c=document.getElementById('sel-trend-c').value;
+  const fromY=+(document.getElementById('sel-trend-from').value||2010);
+  const toY=+(document.getElementById('sel-trend-to').value||2023);
+  if(fromY>toY) return;
+  const m=MIL[c];
+  if(!m) return;
+
+  const years=[];
+  for(let y=fromY;y<=toY;y++) years.push(y);
+  const gf=GROWTH[c]||[];
+  const idx=y=>Math.min(y-2000,23);
+
+  const mkLine=(id,lbl,data,color)=>{
+    newChart(id,{
+      type:'line',
+      data:{labels:years,datasets:[{label:lbl,data,fill:true,backgroundColor:color.replace(')',',0.1)').replace('rgb','rgba'),borderColor:color,borderWidth:2,pointRadius:2,tension:0.35}]},
+      options:{...CDEF,plugins:{legend:{display:false}}}
+    });
+  };
+
+  mkLine('ch-tr-budget','Budget ($B)',  years.map(y=>+(m.budget*gf[idx(y)]*0.7).toFixed(1)),  'rgb(59,130,246)');
+  mkLine('ch-tr-pers',  'Personnel',   years.map(y=>Math.round(m.active*gf[idx(y)]*0.92)),      'rgb(34,197,94)');
+  mkLine('ch-tr-tanks', 'Tanks',       years.map(y=>Math.round(m.tanks*gf[idx(y)])),            'rgb(249,115,22)');
+
+  const td=(TERROR[c]||[]).filter(d=>d.year>=fromY&&d.year<=toY);
+  newChart('ch-tr-terror',{
+    type:'line',
+    data:{labels:td.map(d=>d.year),datasets:[{label:'Terror Attacks',data:td.map(d=>d.v),fill:true,backgroundColor:'rgba(239,68,68,0.1)',borderColor:'#ef4444',borderWidth:2,pointRadius:2,tension:0.35}]},
+    options:{...CDEF,plugins:{legend:{display:false}}}
+  });
+
+  renderConflictTimeline();
+}
+
+function renderConflictTimeline(){
+  const val=document.getElementById('sel-trend-pair').value;
+  if(!val||!val.includes('|')) return;
+  const[pa,pb]=val.split('|');
+  const fromY=+(document.getElementById('sel-trend-from').value||2010);
+  const toY=+(document.getElementById('sel-trend-to').value||2023);
+  const data=getConflict(pa,pb).filter(d=>d.year>=fromY&&d.year<=toY);
+
+  newChart('ch-tr-conflict',{
+    type:'bar',
+    data:{
+      labels:data.map(d=>d.year),
+      datasets:[
+        {label:'Conflict Events',data:data.map(d=>d.events),backgroundColor:'rgba(249,115,22,0.72)',borderColor:'#f97316',borderWidth:1},
+        {label:'Escalated (×5)',data:data.map(d=>d.esc*5),type:'line',fill:false,borderColor:'#ef4444',borderWidth:2,pointRadius:3,backgroundColor:'transparent',tension:0}
+      ]
+    },
+    options:{...CDEF,plugins:{legend:{labels:{color:'#94a3b8',font:{family:"'Rajdhani',sans-serif"}}}}}
+  });
+}
+
+// ══════════════════════════════════════════
+// RENDER: RANKING
+// ══════════════════════════════════════════
+function renderRanking(){
+  const sorted=COUNTRIES.map(c=>({c,...MIL[c]})).sort((a,b)=>a.rank-b.rank);
+
+  document.getElementById('rank-tbody').innerHTML=sorted.map(d=>
+    `<tr>
+      <td class="rank-cell">#${d.rank}</td>
+      <td>${F(d.c)} ${d.c}</td>
+      <td style="font-family:'Orbitron',monospace;font-size:10px;">${d.pi}</td>
+      <td>$${d.budget}B</td>
+      <td>${fmt(d.active)}</td>
+      <td>${fmt(d.tanks)}</td>
+      <td>${fmt(d.aircraft)}</td>
+      <td>${fmt(d.naval)}</td>
+      <td>${d.nuclear>0?d.nuclear:'—'}</td>
+    </tr>`
+  ).join('');
+
+  newChart('ch-rk-bubble',{
+    type:'bubble',
+    data:{
+      datasets:[{
+        label:'Countries',
+        data:sorted.map(d=>({x:d.budget,y:Math.round(d.active/1000),r:Math.max(d.nuclear/120+5,5),c:d.c})),
+        backgroundColor:sorted.map(d=>`rgba(37,99,235,${0.25+d.nuclear/6200*0.65})`),
+        borderColor:'rgba(22,35,64,0.8)',borderWidth:1
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>`${ctx.raw.c}: $${ctx.raw.x}B budget, ${ctx.raw.y}K personnel`}}
+      },
+      scales:{
+        x:{grid:{color:'rgba(22,35,64,0.8)'},ticks:{color:'#64748b'},title:{display:true,text:'Defense Budget ($B)',color:'#64748b',font:{family:"'Rajdhani',sans-serif"}}},
+        y:{grid:{color:'rgba(22,35,64,0.8)'},ticks:{color:'#64748b'},title:{display:true,text:'Personnel (thousands)',color:'#64748b',font:{family:"'Rajdhani',sans-serif"}}}
+      }
+    }
+  });
+
+  const top10b=COUNTRIES.map(c=>({c,...MIL[c]})).sort((a,b)=>b.budget-a.budget).slice(0,10);
+  newChart('ch-rk-budget',{
+    type:'bar',
+    data:{
+      labels:top10b.map(d=>`${F(d.c)} ${d.c}`),
+      datasets:[{
+        label:'Defense Budget ($B)',
+        data:top10b.map(d=>d.budget),
+        backgroundColor:top10b.map((_,i)=>`rgba(59,130,246,${0.95-i*0.08})`),
+        borderColor:'rgba(22,35,64,0.8)',borderWidth:1
+      }]
+    },
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(22,35,64,0.8)'},ticks:{color:'#64748b',font:{family:"'Rajdhani',sans-serif"}}},
+        y:{grid:{display:false},ticks:{color:'#94a3b8',font:{family:"'Rajdhani',sans-serif",size:11}}}
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════
+// CLOCK
+// ══════════════════════════════════════════
+function tickClock(){
+  const el=document.getElementById('live-time');
+  if(el){const d=new Date();el.textContent=d.toUTCString().slice(0,25)+' UTC';}
+}
+setInterval(tickClock,1000);
+tickClock();
+
+// ══════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded',()=>{
+  initSelects();
+  renderHome();
+  // Pre-render all pages so charts are ready when switching
+  renderCountry();
+  renderCompare();
+  renderRisk();
+  renderRCAS();
+  renderTrends();
+  renderRanking();
+  // Make sure home page is shown
+  showPage('home',document.querySelector('.nav-btn'));
+});
+</script>
+</body>
+</html>
