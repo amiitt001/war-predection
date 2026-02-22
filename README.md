@@ -14,6 +14,8 @@ A small static web project containing a single `index.html` demo page.
 python -m http.server 8000
 ```
 
+- Live demo: https://amiitt001.github.io/war-predection/
+
 ## Development
 
 - Edit `index.html` and refresh the browser to see changes.
