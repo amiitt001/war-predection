@@ -28,3 +28,7 @@ python -m http.server 8000
 
 MIT (placeholder). Contact the project owner to confirm the intended license.
 "# war-predection" 
+
+---
+
+Portfolio: [amitverma.dev](https://www.amitverma.dev/)
